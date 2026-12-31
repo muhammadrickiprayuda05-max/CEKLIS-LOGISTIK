@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Serah Terima & Ceklis Logistik</title>
+  <style>
+    body { font-family: Arial, sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; padding: 20px; margin: 0; }
+    .container { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); max-width: 420px; width: 100%; }
+    h2 { color: #333; text-align: center; margin-bottom: 18px; }
+    label { font-size: 13px; font-weight: bold; color: #555; display: block; margin-top: 10px; }
+    select, input[type="text"], input[type="number"] { width: 100%; padding: 11px; margin-top: 4px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 15px; background: white; }
+    .btn-camera { display: block; width: 100%; padding: 13px; margin-top: 16px; background-color: #007bff; color: white; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; text-align: center; box-sizing: border-box; }
+    input[type="file"] { display: none; }
+    canvas { width: 100%; border-radius: 8px; margin-top: 12px; display: none; border: 1px solid #ddd; }
+    .btn-submit { width: 100%; padding: 14px; margin-top: 14px; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; background-color: #28a745; color: white; display: none; }
+    .status { margin-top: 14px; font-size: 14px; font-weight: bold; text-align: center; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Serah Terima & Bongkar Muat</h2>
+
+  <label>Jenis Kegiatan</label>
+  <select id="jenis">
+    <option value="INBOUND (Bongkar)">INBOUND (Bongkar Barang)</option>
+    <option value="OUTBOUND (Muat)">OUTBOUND (Muat Kiriman)</option>
+  </select>
+
+  <label>Nomor Polisi Kendaraan</label>
+  <input type="text" id="nopol" placeholder="Contoh: B 9123 XYZ" required>
+
+  <label>Nama Supir / Ekspedisi</label>
+  <input type="text" id="supir" placeholder="Masukkan nama supir" required>
+
+  <label>Nomor Surat Jalan (SJ)</label>
+  <input type="text" id="noSj" placeholder="Contoh: SJ-2026-001" required>
+
+  <label>Total Koli / Karton</label>
+  <input type="number" id="koli" placeholder="Contoh: 120" required>
+
+  <label>Kondisi Barang & Segel</label>
+  <select id="kondisi">
+    <option value="Lengkap & Baik">Lengkap & Baik (Segel Utuh)</option>
+    <option value="Kurang / Selisih">Kurang / Selisih Qty</option>
+    <option value="Rusak / Basah">Kemasan Rusak / Basah</option>
+  </select>
+
+  <label>Nama Checker / Leader</label>
+  <select id="checker">
+    <option value="">-- Pilih Nama Checker --</option>
+    <option value="Muhammad Ricki Prayuda">Muhammad Ricki Prayuda</option>
+    <option value="Arfan Alfarisy">Arfan Alfarisy</option>
+    <option value="Nandi Aziz">Nandi Aziz</option>
+    <option value="Windy">Windy</option>
+  </select>
+
+  <label for="cameraInput" class="btn-camera">Ambil Foto Surat Jalan / Muatan</label>
+  <input type="file" id="cameraInput" accept="image/*" capture="environment">
+
+  <canvas id="canvas"></canvas>
+
+  <button id="btnSubmit" class="btn-submit" onclick="kirimLaporan()">Kirim Laporan Serah Terima</button>
+  <div id="statusText" class="status"></div>
+</div>
+
+<script>
+  const cameraInput = document.getElementById('cameraInput');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const btnSubmit = document.getElementById('btnSubmit');
+  const statusText = document.getElementById('statusText');
+
+  cameraInput.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(event) {
+      const img = new Image();
+      img.onload = function() {
+        const maxWidth = 700;
+        const scale = maxWidth / img.width;
+        canvas.width = maxWidth;
+        canvas.height = img.height * scale;
+
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.style.display = 'block';
+        btnSubmit.style.display = 'block';
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function kirimLaporan() {
+    const nopol = document.getElementById('nopol').value.trim().toUpperCase();
+    const supir = document.getElementById('supir').value.trim();
+    const noSj = document.getElementById('noSj').value.trim();
+    const koli = document.getElementById('koli').value.trim();
+    const checker = document.getElementById('checker').value;
+
+    if (!nopol || !supir || !noSj || !koli || !checker) {
+      alert("Harap lengkapi semua data sebelum mengirim!");
+      return;
+    }
+
+    btnSubmit.disabled = true;
+    statusText.style.color = "#007bff";
+    statusText.innerText = "Sedang mengirim laporan & foto bukti...";
+
+    const scriptURL = "https://script.google.com/macros/s/AKfycbyRA334S6kNB-Ax0tJl1ksoXDzR2AaOZB7APB1ueh21VMm9-gCWAQFNX2HDFQXGgOve/exec";
+
+    fetch(scriptURL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({
+        jenis: document.getElementById('jenis').value,
+        nopol: nopol,
+        supir: supir,
+        noSj: noSj,
+        koli: koli,
+        kondisi: document.getElementById('kondisi').value,
+        checker: checker,
+        foto: canvas.toDataURL('image/jpeg', 0.8)
+      })
+    })
+    .then(() => {
+      statusText.style.color = "#28a745";
+      statusText.innerText = "Laporan serah terima (" + nopol + ") berhasil tersimpan!";
+      btnSubmit.style.display = 'none';
+    })
+    .catch(err => {
+      statusText.style.color = "#dc3545";
+      statusText.innerText = "Gagal mengirim: " + err.message;
+      btnSubmit.disabled = false;
+    });
+  }
+</script>
+
+</body>
+</html>
